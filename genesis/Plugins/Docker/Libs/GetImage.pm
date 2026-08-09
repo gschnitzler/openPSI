@@ -86,14 +86,21 @@ sub _get_docker_image () {
         }
 
         $h->{NAME} = join( ':', $h->{REPOSITORY}, $h->{TAG} ) if ( $h->{TAG} ne '<none>' && $h->{REPOSITORY} ne '<none>' );
-        my ( $parent, @rest ) = run_open "docker inspect -f '{{.Parent}}' $h->{'IMAGE ID'} 2>&1";
+        #my ( $parent, @rest ) = run_open "docker inspect -f '{{.Parent}}' $h->{'IMAGE ID'} 2>&1";
+        # for 10 years docker inspect had an empty "Parent" key when there was no parent. Which is sane.
+        # took them until 2026 to notice that there is still something sane after all those years.
+        # So now, when there is no parent, there is also no "Parent" key, empty or otherwise.
+        # Thank god they fixed that. 
+        # We would not want for an orphaned image/container to realize it has no parents and become batman.
+        my $docker_inspect_string='docker inspect -f \'{{if (index . "Parent")}}{{.Parent}}{{else}}undefined{{end}}\'';
+        my ( $parent, @rest ) = run_open "$docker_inspect_string $h->{'IMAGE ID'} 2>&1";
         $h->{PARENT} = $parent;
 
-        if ( $h->{PARENT} ) {
-            push $leaves->{ $h->{'PARENT'} }->@*, $h;
+        if ( $h->{PARENT} =~ /^undefined/) {
+            $tree->{ $h->{'IMAGE ID'} } = $h;
         }
         else {
-            $tree->{ $h->{'IMAGE ID'} } = $h;
+            push $leaves->{ $h->{'PARENT'} }->@*, $h;
         }
         push @list, $h;
     }
