@@ -24,7 +24,11 @@ sub _gen_hosts ($config) {
     my @hosts            = ();
 
     push @hosts, join( ' ', '127.0.0.1', 'localhost' );           # add loopback
-    push @hosts, join( ' ', $hostip, $ownname, $ownfullname );    # add myself
+    push @hosts, join( ' ', $hostip, $ownfullname, $ownname );    # add myself
+    if ( kexists( $config->{network}, 'PRIVATE', 'ADDRESS' ) ) {
+        push @hosts, join( ' ', $config->{network}->{PRIVATE}->{ADDRESS}, $ownfullname, $ownname );    # add myself, private ;)
+    }
+    
 
     # dhcp hosts.
     if ( exists $dhcp->{HOSTS} ) {
